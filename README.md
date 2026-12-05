@@ -54,11 +54,11 @@ The backmerge runs as the **`canikwe-gitflow` GitHub App**, for two reasons:
 |---|---|---|
 | Terraform code | `terraform/` in this repo | Manages each repo's settings. |
 | Terraform state | `terraform/terraform.tfstate`, local only, gitignored | Terraform's record of what it manages. **Back it up.** If it's lost, every resource has to be re-imported. |
-| Terraform token | Your shell's `GITHUB_TOKEN` only, never in a file | A fine-grained token with Administration, Contents and Secrets set to read and write, limited to onboarded repos. |
+| Terraform token | Your shell's `GITHUB_TOKEN` only, never in a file | A fine-grained token with Administration and Contents set to read and write, limited to onboarded repos. |
 | Reusable workflow | `.github/workflows/backmerge.yml` in this repo, tagged `v1` | The backmerge logic, shared by every repo. |
 | Caller workflow | `.github/workflows/backmerge.yml` in each repo | About 10 lines. Runs on push to `main` and calls the reusable workflow. |
 | GitHub App | `canikwe-gitflow` | Pushes the backmerge. Permission: Contents read and write, nothing else. Installed on selected repos only. |
-| App key | Secret `GITFLOW_APP_PRIVATE_KEY` in each repo | Lets the workflow act as the App. Terraform only creates a placeholder, so the real key never enters state. |
+| App key | Secret `GITFLOW_APP_PRIVATE_KEY` in each repo | Lets the workflow act as the App. Set by hand with `gh secret set`, never by Terraform, so it never enters state. |
 | Rulesets | Each repo, managed by Terraform | **Protect staging:** PR and CI required; the App may bypass.<br/>**Protect main:** PR and CI required, merge commits only, no bypass.<br/>**Copilot code review:** automatic on PRs into `staging` only. |
 | Shared PR template and CONTRIBUTING | The `canikwe/.github` repo | GitHub applies them to every repo that doesn't have its own. |
 
@@ -84,7 +84,7 @@ You do this once per repo.
    terraform plan    # read it: it should only add things for this repo
    terraform apply
    ```
-3. **Set the App key.** This replaces the placeholder secret Terraform created in step 2. Copy the key from your password manager, then:
+3. **Set the App key.** Copy the key from your password manager, then:
    ```bash
    pbpaste | gh secret set GITFLOW_APP_PRIVATE_KEY --repo canikwe/<repo>
    ```
@@ -121,7 +121,7 @@ Every repo calls `backmerge.yml@v1`, so a change here reaches all of them withou
 
 - **Compatible change:** merge it, then move the `v1` tag to the new commit:
   ```bash
-  git tag -f v1 && git push -f origin v1
+  git tag -fa v1 -m "Backmerge workflow v1" && git push -f origin v1
   ```
   Each repo uses it on its next release.
 - **Breaking change** (for example, a new required input): tag `v2`, then update each repo's caller in a one-line PR.
