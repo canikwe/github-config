@@ -67,14 +67,18 @@ jobs:
           git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
 
       - name: Merge main into staging and push
-        env:
-          MAIN_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           # Retry if someone merges into staging between fetch and push.
           for attempt in 1 2 3; do
             git fetch origin main staging
             git checkout -B staging origin/staging
+
+            # Always merge the tip of main, never the commit that triggered the
+            # run: a manual run can be started from any branch, and merging
+            # that branch would skip its PR and CI.
+            MAIN_SHA=$(git rev-parse origin/main)
+            echo "MAIN_SHA=$MAIN_SHA" >> "$GITHUB_ENV"
 
             if git merge-base --is-ancestor "$MAIN_SHA" HEAD; then
               echo "staging already contains $MAIN_SHA; nothing to do."
@@ -109,9 +113,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # MAIN_SHA is unset if the run failed before the merge step.
+          sha="${MAIN_SHA:-$GITHUB_SHA}"
           gh issue create \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Backmerge of main into staging failed (${GITHUB_SHA::7})" \
+            --title "Backmerge of main into staging failed (${sha::7})" \
             --body "The automatic backmerge of \`main\` into \`staging\` failed. Run: $RUN_URL
 
           If it was a merge conflict, resolve it by hand: see https://github.com/canikwe/github-config#when-a-backmerge-fails"
