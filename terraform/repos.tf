@@ -1,24 +1,40 @@
-module "mybudee_frontend" {
-  source = "./modules/gitflow-repo"
-
-  repository      = "mybudee-frontend"
-  required_checks = ["Type-check, test and build", "Cypress end-to-end"]
+# Every repo on the gitflow setup, with the CI checks that must pass before a
+# PR into staging or main can merge. To onboard a repo, add one entry here.
+locals {
+  gitflow_repos = {
+    "mybudee-frontend" = ["Type-check, test and build", "Cypress end-to-end"]
+    "mybudee-backend"  = ["RSpec"]
+  }
 }
 
-# Protect staging was imported at the root in #5. Move it into the module
-# instead of deleting and re-creating it, so it keeps ID 27964734.
+module "gitflow_repo" {
+  source   = "./modules/gitflow-repo"
+  for_each = local.gitflow_repos
+
+  repository      = each.key
+  required_checks = each.value
+}
+
+# The frontend was set up in #6 as module.mybudee_frontend. Move it to its
+# for_each address instead of destroying and re-creating its resources.
 moved {
-  from = github_repository_ruleset.mybudee_frontend_protect_staging
-  to   = module.mybudee_frontend.github_repository_ruleset.protect_staging
+  from = module.mybudee_frontend
+  to   = module.gitflow_repo["mybudee-frontend"]
 }
 
-# These already exist on GitHub. Import them instead of creating duplicates.
+# These already exist on mybudee-backend. Import them instead of creating
+# duplicates.
 import {
-  to = module.mybudee_frontend.github_branch.staging
-  id = "mybudee-frontend:staging"
+  to = module.gitflow_repo["mybudee-backend"].github_branch.staging
+  id = "mybudee-backend:staging"
 }
 
 import {
-  to = module.mybudee_frontend.github_repository_ruleset.copilot_code_review
-  id = "mybudee-frontend:27947408"
+  to = module.gitflow_repo["mybudee-backend"].github_repository_ruleset.protect_staging
+  id = "mybudee-backend:27964736"
+}
+
+import {
+  to = module.gitflow_repo["mybudee-backend"].github_repository_ruleset.copilot_code_review
+  id = "mybudee-backend:27947407"
 }
