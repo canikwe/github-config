@@ -76,20 +76,20 @@ Terraform manages **settings only**. Adding a file to a repo takes a commit, and
 
 You do this once per repo.
 
-1. **Add the repo to Terraform.** Add an entry in `terraform/repos.tf` with the repo name and the name of its required CI check. Then, from `terraform/`:
+1. **Give the Terraform token and the App access to the repo.**
+   - Add the repo to the Terraform token's repository list: GitHub → Settings → Developer settings → Fine-grained tokens → the token → Edit. Without this, step 2 can't change the repo.
+   - Install `canikwe-gitflow` on the repo: GitHub → Settings → Applications → Installed GitHub Apps → canikwe-gitflow → Configure, then add the repo under "Only select repositories".
+2. **Add the repo to Terraform.** Add an entry in `terraform/repos.tf` with the repo name and the name of its required CI check. Then, from `terraform/`:
    ```bash
    terraform plan    # read it: it should only add things for this repo
    terraform apply
    ```
-2. **Give the repo access to the App and its key.**
-   - Install `canikwe-gitflow` on the repo: GitHub → Settings → Applications → Installed GitHub Apps → canikwe-gitflow → Configure, then add the repo under "Only select repositories".
-   - Add the repo to the Terraform token's repository list: GitHub → Settings → Developer settings → Fine-grained tokens → the token → Edit.
-   - Set the real key. This replaces the placeholder Terraform created. Copy the key from your password manager, then:
-     ```bash
-     pbpaste | gh secret set GITFLOW_APP_PRIVATE_KEY --repo canikwe/<repo>
-     ```
-     The key goes straight from the clipboard to GitHub and is never saved to a file. Clear the clipboard afterwards.
-3. **Open the onboarding PR into `staging`.** It should contain:
+3. **Set the App key.** This replaces the placeholder secret Terraform created in step 2. Copy the key from your password manager, then:
+   ```bash
+   pbpaste | gh secret set GITFLOW_APP_PRIVATE_KEY --repo canikwe/<repo>
+   ```
+   The key goes straight from the clipboard to GitHub and is never saved to a file. Clear the clipboard afterwards.
+4. **Open the onboarding PR into `staging`.** It should contain:
    - `.github/workflows/backmerge.yml`:
      ```yaml
      name: Backmerge main into staging
@@ -113,7 +113,7 @@ You do this once per repo.
          branches: [main, staging]
        pull_request:
      ```
-4. **Merge it, then ship a release** (`staging` → `main`). The backmerge starts with this release. A workflow triggered by a push to `main` runs from the copy of the file on `main`, so the caller has to reach `main` first.
+5. **Merge it, then ship a release** (`staging` → `main`). The backmerge starts with this release. A workflow triggered by a push to `main` runs from the copy of the file on `main`, so the caller has to reach `main` first.
 
 ## Changing the backmerge
 
@@ -133,7 +133,7 @@ The run opens an issue in that repo titled **"Backmerge of main into staging fai
 | Cause | Fix |
 |---|---|
 | Merge conflict | Resolve it by hand (see below). |
-| App not installed, or key missing or expired | Redo step 2 of onboarding, then re-run the workflow from the Actions tab. |
+| App not installed, or key missing or expired | Redo steps 1 and 3 of onboarding, then re-run the workflow from the Actions tab. |
 | `staging` kept moving during the run (3 push attempts failed) | Re-run the workflow from the Actions tab. |
 
 To resolve a conflict, use the number of the issue the failed run opened (here, 57):
