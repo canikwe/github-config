@@ -17,6 +17,14 @@ resource "github_repository_ruleset" "protect_staging" {
   target      = "branch"
   enforcement = "active"
 
+  # The backmerge pushes straight to staging as the App. "always" lets it push
+  # without a PR; "pull_request" would still block a direct push.
+  bypass_actors {
+    actor_id    = var.app_id
+    actor_type  = "Integration"
+    bypass_mode = "always"
+  }
+
   conditions {
     ref_name {
       include = ["refs/heads/staging"]
