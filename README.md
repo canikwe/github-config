@@ -79,7 +79,7 @@ You do this once per repo.
 1. **Give the Terraform token and the App access to the repo.**
    - Add the repo to the Terraform token's repository list: GitHub → Settings → Developer settings → Fine-grained tokens → the token → Edit. Without this, step 2 can't change the repo.
    - Install `canikwe-gitflow` on the repo: GitHub → Settings → Applications → Installed GitHub Apps → canikwe-gitflow → Configure, then add the repo under "Only select repositories".
-2. **Add the repo to Terraform.** Add an entry in `terraform/repos.tf` with the repo name and the name of its required CI check. Then, from `terraform/`:
+2. **Add the repo to Terraform.** Add an entry in `terraform/repos.tf` with the repo name and the names of its required CI checks. Then, from `terraform/`:
    ```bash
    terraform plan    # read it: it should only add things for this repo
    terraform apply
@@ -135,6 +135,7 @@ The run opens an issue in that repo titled **"Backmerge of main into staging fai
 | Merge conflict | Resolve it by hand (see below). |
 | App not installed, or key missing or expired | Redo steps 1 and 3 of onboarding, then re-run the workflow from the Actions tab. |
 | `staging` kept moving during the run (3 push attempts failed) | Re-run the workflow from the Actions tab. |
+| A hotfix into `main` changed a file in `.github/workflows/` | The App can't push workflow changes; it only has Contents permission, on purpose. Resolve it by hand, the same way as a conflict (see below). |
 
 To resolve a conflict, use the number of the issue the failed run opened (here, 57):
 
@@ -152,7 +153,7 @@ Merge that PR **with a merge commit, not a squash**. A squash drops `main`'s his
 
 ```bash
 cd terraform
-read -s GITHUB_TOKEN && export GITHUB_TOKEN   # paste the token; it isn't echoed or saved
+read -s "GITHUB_TOKEN?Paste token, then press Enter: " && export GITHUB_TOKEN && echo   # not echoed or saved
 terraform init      # first time, or after changing providers
 terraform plan      # always read this before applying
 terraform apply
