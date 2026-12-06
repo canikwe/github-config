@@ -156,7 +156,7 @@ Merge that PR **with a merge commit, not a squash**. A squash drops `main`'s his
 
 ```bash
 cd terraform
-read -s "GITHUB_TOKEN?Paste token, then press Enter: " && export GITHUB_TOKEN && echo   # not echoed or saved
+printf 'Paste token, then press Enter: ' && read -rs GITHUB_TOKEN && export GITHUB_TOKEN && echo   # not echoed or saved
 terraform init      # first time, or after changing providers
 terraform plan      # always read this before applying
 terraform apply
