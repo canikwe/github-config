@@ -1,9 +1,9 @@
 # github-config
 
-Shared GitHub setup for my repos that use a `staging` → `main` release flow:
+Shared GitHub setup for my repos. Most use a `staging` → `main` release flow; a few have only `main` (see [Repos with only `main`](#repos-with-only-main)).
 
 - **Terraform** manages each repo's settings: the default branch, branch protection and the Copilot review rules.
-- **A reusable workflow** keeps `staging` in sync with `main` after every release.
+- **A reusable workflow** keeps `staging` in sync with `main` after every release, in repos that have `staging`.
 
 ## How it works
 
@@ -59,14 +59,15 @@ The backmerge runs as the **`canikwe-gitflow` GitHub App**, for two reasons:
 | Caller workflow | `.github/workflows/backmerge.yml` in each repo | About 10 lines. Runs on push to `main` and calls the reusable workflow. |
 | GitHub App | `canikwe-gitflow` | Pushes the backmerge. Permission: Contents read and write, nothing else. Installed on selected repos only. |
 | App key | Secret `GITFLOW_APP_PRIVATE_KEY` in each repo | Lets the workflow act as the App. Set by hand with `gh secret set`, never by Terraform, so it never enters state. |
-| Rulesets | Each repo, managed by Terraform | **Protect staging:** PR and CI required; the App may bypass.<br/>**Protect main:** PR and CI required, merge commits only, no bypass.<br/>**Copilot code review:** automatic on PRs into `staging` only. |
+| Rulesets | Each repo, managed by Terraform | **Protect staging:** PR and CI required; the App may bypass.<br/>**Protect main:** PR and CI required, merge commits only, no bypass. In repos with only `main`: PR required, any merge method, no CI, no bypass.<br/>**Copilot code review:** automatic on PRs into the default branch: `staging`, or `main` in repos with only `main`. |
 | Shared PR template and CONTRIBUTING | The `canikwe/.github` repo | GitHub applies them to every repo that doesn't have its own. |
 
 ```
 github-config/
 ├── .github/workflows/backmerge.yml   reusable workflow
 └── terraform/
-    ├── modules/gitflow-repo/         everything one repo needs
+    ├── modules/gitflow-repo/         everything one staging → main repo needs
+    ├── modules/main-only-repo/       everything one main-only repo needs
     └── repos.tf                      the list of onboarded repos
 ```
 
@@ -117,6 +118,15 @@ You do this once per repo.
        contents: read
      ```
 5. **Merge it, then ship a release** (`staging` → `main`). The backmerge starts with this release. A workflow triggered by a push to `main` runs from the copy of the file on `main`, so the caller has to reach `main` first.
+
+## Repos with only `main`
+
+Some repos, like `claude-skills`, have no `staging`, no deploy and no CI. Terraform still protects their `main`: every change goes through a PR, and Copilot reviews it. They don't use the backmerge, the App or its key.
+
+To onboard one:
+
+1. Add the repo to the Terraform token's repository list (see step 1 above).
+2. Add its name to `main_only_repos` in `terraform/repos.tf`, then run `terraform plan` and `terraform apply` from `terraform/`.
 
 ## Changing the backmerge
 
