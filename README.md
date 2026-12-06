@@ -88,7 +88,7 @@ You do this once per repo.
    ```bash
    pbpaste | gh secret set GITFLOW_APP_PRIVATE_KEY --repo canikwe/<repo>
    ```
-   The key goes straight from the clipboard to GitHub and is never saved to a file. Clear the clipboard afterwards.
+   Copy the whole key, including the `-----BEGIN` and `-----END` lines, and run this straight after: if the clipboard holds anything else, the secret is set anyway and the first backmerge fails. The key goes straight from the clipboard to GitHub and is never saved to a file. Clear the clipboard afterwards.
 4. **Open the onboarding PR into `staging`.** It should contain:
    - `.github/workflows/backmerge.yml`:
      ```yaml
@@ -106,12 +106,15 @@ You do this once per repo.
          secrets:
            app-private-key: ${{ secrets.GITFLOW_APP_PRIVATE_KEY }}
      ```
-   - `staging` added to the push trigger in the repo's CI workflow, if it isn't there already:
+   - In the repo's CI workflow, if they aren't there already, `staging` in the push trigger and a read-only token (CodeQL flags workflows without one):
      ```yaml
      on:
        push:
          branches: [main, staging]
        pull_request:
+
+     permissions:
+       contents: read
      ```
 5. **Merge it, then ship a release** (`staging` → `main`). The backmerge starts with this release. A workflow triggered by a push to `main` runs from the copy of the file on `main`, so the caller has to reach `main` first.
 
@@ -133,7 +136,7 @@ The run opens an issue in that repo titled **"Backmerge of main into staging fai
 | Cause | Fix |
 |---|---|
 | Merge conflict | Resolve it by hand (see below). |
-| App not installed, or key missing or expired | Redo steps 1 and 3 of onboarding, then re-run the workflow from the Actions tab. |
+| App not installed, or key missing, wrong or expired (for example `Invalid keyData` in the "Create a GitHub App token" step) | Redo steps 1 and 3 of onboarding, then re-run the workflow from the Actions tab. |
 | `staging` kept moving during the run (3 push attempts failed) | Re-run the workflow from the Actions tab. |
 | A hotfix into `main` changed a file in `.github/workflows/` | The App can't push workflow changes; it only has Contents permission, on purpose. Resolve it by hand, the same way as a conflict (see below). |
 
