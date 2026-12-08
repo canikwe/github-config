@@ -14,3 +14,9 @@ import {
   to = heroku_formation.production_web
   id = "my-budee-backend:web"
 }
+
+# Staging's web dyno was created by its first deploy (canikwe/mybudee-backend#75).
+import {
+  to = heroku_formation.staging_web
+  id = "my-budee-backend-staging:web"
+}
