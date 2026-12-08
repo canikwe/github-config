@@ -14,10 +14,12 @@ resource "heroku_pipeline" "mybudee_api" {
 
 # Staging: deployed by GitHub Actions from the backend's staging branch
 # (canikwe/mybudee-backend#75), never by Heroku's own automatic deploys.
+# heroku-24, not heroku-26: bootsnap 1.17.0 doesn't compile with heroku-26's
+# compiler. Move up once the gem upgrades in Phases 2 and 3 land.
 resource "heroku_app" "staging" {
   name   = "my-budee-backend-staging"
   region = "us"
-  stack  = "heroku-26"
+  stack  = "heroku-24"
 }
 
 resource "heroku_addon" "staging_database" {
