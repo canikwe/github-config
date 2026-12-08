@@ -82,8 +82,14 @@ resource "heroku_pipeline_coupling" "production" {
   stage    = "production"
 }
 
-# Production keeps its single Eco web dyno until #74. Staging's formation is
-# added in #75: Heroku can't scale a process type before the first deploy.
+# One Eco web dyno each. Production keeps its until #74.
+resource "heroku_formation" "staging_web" {
+  app_id   = heroku_app.staging.id
+  type     = "web"
+  quantity = 1
+  size     = "eco"
+}
+
 resource "heroku_formation" "production_web" {
   app_id   = heroku_app.production.id
   type     = "web"
