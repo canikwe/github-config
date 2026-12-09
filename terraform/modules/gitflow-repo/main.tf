@@ -45,8 +45,11 @@ resource "github_repository_ruleset" "protect_staging" {
       allowed_merge_methods             = ["merge", "squash", "rebase"]
     }
 
+    # A PR must be up to date with staging, and pass its checks again after
+    # catching up, before it can merge. Otherwise two PRs that each pass alone
+    # are only tested together after both are on staging, which deploys.
     required_status_checks {
-      strict_required_status_checks_policy = false
+      strict_required_status_checks_policy = true
       do_not_enforce_on_create             = false
 
       dynamic "required_check" {
