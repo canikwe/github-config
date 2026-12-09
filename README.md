@@ -23,7 +23,7 @@ flowchart LR
     M -- "automatic backmerge" --> S
 ```
 
-1. Branch off `staging`, open a PR into `staging`, and merge it once CI passes.
+1. Branch off `staging`, open a PR into `staging`, and merge it once CI passes. The PR must also be up to date with `staging`: if another PR merged first, use **Update branch** (or merge `staging` in) and wait for CI to pass again. That way, CI always tests a PR together with everything already on `staging` before it deploys.
 2. To release, open a PR from `staging` into `main` and merge it **with a merge commit**. Squash and rebase are blocked on `main`: they create commits `staging` doesn't have, and the two branches would drift apart.
 3. Every push to `main` runs the backmerge, which brings `staging` up to date. Nobody does this by hand.
 
