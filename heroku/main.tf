@@ -29,7 +29,11 @@ resource "heroku_addon" "staging_database" {
 
 resource "heroku_app_config_association" "staging" {
   app_id = heroku_app.staging.id
-  vars   = merge(local.shared_config, { APP_ENV = "staging" })
+  vars = merge(local.shared_config, {
+    APP_ENV = "staging"
+    # The only site browsers may call the API from (canikwe/mybudee-backend#58).
+    CORS_ALLOWED_ORIGINS = "https://staging--my-budee.netlify.app"
+  })
 }
 
 resource "heroku_app_feature" "staging_dyno_metadata" {
@@ -68,7 +72,11 @@ resource "heroku_addon" "production_database" {
 
 resource "heroku_app_config_association" "production" {
   app_id = heroku_app.production.id
-  vars   = merge(local.shared_config, { APP_ENV = "production" })
+  vars = merge(local.shared_config, {
+    APP_ENV = "production"
+    # Its old code ignores this until canikwe/mybudee-backend#74 deploys the current code.
+    CORS_ALLOWED_ORIGINS = "https://my-budee.netlify.app"
+  })
 }
 
 resource "heroku_app_feature" "production_dyno_metadata" {
